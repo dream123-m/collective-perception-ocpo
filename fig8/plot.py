@@ -14,7 +14,10 @@ from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
 
-from voi import operating_points
+if __package__:
+    from .voi import operating_points
+else:
+    from voi import operating_points
 
 HERE = Path(__file__).resolve().parent
 
@@ -119,12 +122,16 @@ def draw(frame, means, operating, output):
     plt.close(fig)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", type=Path, default=HERE / "outputs")
-    args = parser.parse_args()
+def plot(output):
     frame = pd.read_csv(DATA / "source_data.csv", float_precision="round_trip")
     means = frame.groupby(["density", "target", "method"], as_index=False).agg(
         mean_coverage_pct=("coverage_pct", "mean"), mean_payload=("payload", "mean")
     )
-    draw(frame, means, operating_points(), args.output_dir)
+    draw(frame, means, operating_points(), output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, default=HERE / "outputs")
+    args = parser.parse_args()
+    plot(args.output_dir)

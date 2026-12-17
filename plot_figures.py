@@ -1,4 +1,4 @@
-"""Draw experimental Figures 5-9 directly from the supplied CSV/JSON data."""
+"""Draw experimental Figures 5-9 for the manuscript."""
 from __future__ import annotations
 
 import argparse
@@ -23,7 +23,7 @@ def plotting(data_dir=None, output_dir=None, figure='all'):
     data_dir=Path(data_dir) if data_dir is not None else ROOT/'data'
     out=Path(output_dir) if output_dir is not None else ROOT/'outputs/figures'
     figure=str(figure)
-    if figure not in ('all','5','6','7','8','9'):raise ValueError('Unknown figure.')
+    if figure not in ('all','5','6','7','8','9','target'):raise ValueError('Unknown figure.')
     out.mkdir(parents=True,exist_ok=True)
     generated=[]
     def save(fig,name):
@@ -72,6 +72,12 @@ def plotting(data_dir=None, output_dir=None, figure='all'):
         'axes.labelsize':8.5,'xtick.labelsize':7.5,'ytick.labelsize':7.5,
         'legend.fontsize':7,'axes.linewidth':.8,'lines.linewidth':1.45,'pdf.fonttype':42})
     if figure in ('all','8'):
+        from fig8.plot import plot as plot_fig8
+        with matplotlib.rc_context():
+            matplotlib.rcdefaults()
+            plot_fig8(out)
+        generated.append('fig8')
+    if figure in ('all','9'):
         summary=read(data_dir/'fig8_summary.json')
         fig,ax=plt.subplots(figsize=(3.5,2.65));right=ax.twinx();limits={'coverage':[],'payload':[]}
         for method,style,alpha in [('mappo',':',.7),('ocpo','-',1.)]:
@@ -90,8 +96,8 @@ def plotting(data_dir=None, output_dir=None, figure='all'):
         ax.legend(handles=[Line2D([0],[0],color='#333333',linestyle='-',label='OCPO'),Line2D([0],[0],color='#333333',linestyle=':',label='MAPPO')],loc='upper right',ncol=2,frameon=False,handlelength=2.)
         ax.grid(axis='y',linestyle='--',alpha=.3,linewidth=.5)
         for axis in (ax,right):axis.tick_params(direction='in',length=3,width=.8)
-        save(fig,'fig8')
-    if figure in ('all','9'):
+        save(fig,'fig9')
+    if figure == 'target':
         data=pd.read_csv(data_dir/'fig9_per_cav.csv');summary=read(data_dir/'fig9_summary.json')
         fig,ax=plt.subplots(figsize=(3.5,2.55));colors={.8:'#4C78A8',.85:'#54A24B',.9:'#F58518',.95:'#D62728'}
         rng=np.random.default_rng(2026)
@@ -106,13 +112,13 @@ def plotting(data_dir=None, output_dir=None, figure='all'):
         handles=[line]+[Line2D([0],[0],linestyle='none',marker='o',markersize=4,markerfacecolor=c,markeredgecolor='none',label=fr'$P_{{\mathrm{{target}}}}={t:.2f}$') for t,c in colors.items()]
         ax.legend(handles=handles,loc='upper left',ncol=2,frameon=True,borderpad=.3,labelspacing=.35,handlelength=1.6,handletextpad=.5,columnspacing=.8)
         ax.tick_params(direction='in',length=3,width=.8);ax.grid(axis='y',linestyle='--',alpha=.3,linewidth=.5)
-        save(fig,'fig9')
+        save(fig,'target_sweep')
     print(f'Generated {len(generated)} PDF panels and PNG previews in {out}.')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--figure',choices=['all','5','6','7','8','9'],default='all')
+    parser.add_argument('--figure',choices=['all','5','6','7','8','9','target'],default='all')
     parser.add_argument('--data-dir',type=Path,default=ROOT/'data')
     parser.add_argument('--output-dir',type=Path,default=ROOT/'outputs/figures')
     args=parser.parse_args()
